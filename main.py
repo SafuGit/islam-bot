@@ -20,6 +20,11 @@ moderation_system = ModerationSystem()
 async def on_ready():
     print(f'{bot.user} has connected to Discord!')
     print(f'Bot is in {len(bot.guilds)} guilds')
+    try:
+        synced = await bot.tree.sync()
+        print(f"Synced {len(synced)} slash commands")
+    except Exception as e:
+        print(f"Failed to sync commands: {e}")
 
 @bot.event
 async def on_message(message):
@@ -46,6 +51,23 @@ async def ban(ctx, member: discord.Member, *, reason="No reason provided"):
         await ctx.send(embed=embed)
     except Exception as e:
         await ctx.send(f"Failed to ban member: {str(e)}")
+
+@bot.tree.command(name="ban", description="Ban a member from the server")
+@app_commands.describe(member="The member to ban", reason="Reason for banning")
+@app_commands.checks.has_permissions(ban_members=True)
+async def slash_ban(interaction: discord.Interaction, member: discord.Member, reason: str = "No reason provided"):
+    try:
+        await member.ban(reason=f"Banned by {interaction.user}: {reason}")
+        embed = discord.Embed(
+            title="🔨 Member Banned",
+            description=f"{member.mention} has been banned",
+            color=discord.Color.red()
+        )
+        embed.add_field(name="Reason", value=reason, inline=False)
+        embed.add_field(name="Moderator", value=interaction.user.mention, inline=False)
+        await interaction.response.send_message(embed=embed)
+    except Exception as e:
+        await interaction.response.send_message(f"❌ Failed to ban member: {str(e)}", ephemeral=True)
 
 @bot.command(name='kick')
 @commands.has_permissions(kick_members=True)
